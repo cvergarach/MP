@@ -1,0 +1,24 @@
+{
+    "name": "mercado-publico-search",
+    "version": "1.0.0",
+    "description": "ChatGPT-style search interface for Mercado Público",
+    "main": "server.js",
+    "scripts": {
+        "start": "node server.js",
+        "dev": "node server.js"
+    },
+    "keywords": [
+        "mercado-publico",
+        "search",
+        "scraper"
+    ],
+    "author": "",
+    "license": "MIT",
+    "dependencies": {
+        "cors": "^2.8.5",
+        "express": "^4.18.2",
+        "node-cron": "^4.2.1",
+        "nodemailer": "^7.0.12",
+        "puppeteer": "^21.6.1"
+    }
+}
