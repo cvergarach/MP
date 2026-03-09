@@ -18,6 +18,16 @@
             <button class="new-search" onclick="location.reload()">
                 <span>+</span> Nueva Búsqueda
             </button>
+            <nav class="sidebar-nav">
+                <button class="sidebar-btn" id="btnChatView" onclick="switchView('chat')"
+                    style="background: rgba(0,0,0,0.05);">
+                    <span>💬</span> Chat / Búsqueda
+                </button>
+                <button class="sidebar-btn" id="btnCatalogView" onclick="switchView('catalog')">
+                    <span>📊</span> Comparador ML
+                </button>
+            </nav>
+
             <div class="history-container" id="historyContainer">
                 <div class="sidebar-label">Reciente</div>
                 <!-- History items will be injected here -->
@@ -51,8 +61,25 @@
             </div>
 
             <div class="chat-container" id="chatContainer">
-                <div class="welcome-screen" id="welcomeScreen">
-                    <h1>¿Con qué puedo ayudarte?</h1>
+                <!-- Main Chat View -->
+                <div id="chat-view">
+                    <div class="welcome-screen" id="welcomeScreen">
+                        <h1>¿Con qué puedo ayudarte?</h1>
+                    </div>
+                </div>
+
+                <!-- Catalog View -->
+                <div id="catalog-view" style="display: none; padding: 20px;">
+                    <div class="view-header" style="margin-bottom: 30px;">
+                        <h1 style="font-size: 2rem; margin-bottom: 10px;">Comparador de Mercado Libre</h1>
+                        <p style="color: var(--text-secondary);">Analiza tu catálogo contra los precios actuales de ML
+                            usando IA.</p>
+                        <button id="startAnalysis" class="primary-btn" style="width: auto; margin-top: 20px;">Iniciar
+                            Análisis del Catálogo</button>
+                    </div>
+                    <div id="catalogContainer">
+                        <!-- Catalog items will be injected here -->
+                    </div>
                 </div>
             </div>
 
@@ -81,6 +108,16 @@
         <div class="modal-content settings-content">
             <span class="close-modal" id="closeSettings">&times;</span>
             <h2>Configuración</h2>
+
+            <div class="settings-section">
+                <h3>Google AI (Gemini)</h3>
+                <div class="settings-row">
+                    <input type="password" id="geminiApiKey" placeholder="Introduce tu API Key de Gemini...">
+                </div>
+                <p style="font-size: 11px; color: #8e8ea0; margin-top: 5px;">Se usa para el análisis competitivo con
+                    <strong>gemini-2.5-flash</strong>.
+                </p>
+            </div>
 
             <div class="settings-section">
                 <h3>Palabras pre-configuradas</h3>

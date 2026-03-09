@@ -3,6 +3,8 @@ const puppeteer = require('puppeteer');
 const cors = require('cors');
 const nodemailer = require('nodemailer');
 const cron = require('node-cron');
+const { GoogleGenerativeAI } = require('@google/generative-ai');
+require('dotenv').config();
 
 const app = express();
 const PORT = 3000;
@@ -15,7 +17,8 @@ app.use(express.static('public'));
 let serverSettings = {
     keywords: ['leche', 'clavos', 'seguridad'],
     emails: ['cvergarach@gmail.com', 'xretamalesr@gmail.com'],
-    autoSend: false
+    autoSend: false,
+    geminiApiKey: ''
 };
 
 // Helper: Scrape a keyword
@@ -185,7 +188,7 @@ async function runFullSweep() {
 // API: Sync settings
 app.post('/api/settings', (req, res) => {
     serverSettings = { ...serverSettings, ...req.body };
-    console.log("Backend settings updated:", serverSettings);
+    console.log("Backend settings updated. API Key set:", serverSettings.geminiApiKey ? "YES (masked: " + serverSettings.geminiApiKey.substring(0, 4) + "...)" : "NO");
     res.json({ success: true });
 });
 
@@ -201,6 +204,139 @@ app.post('/api/search', async (req, res) => {
     const { keyword } = req.body;
     const results = await scrapeKeyword(keyword);
     res.json({ keyword, count: results.length, results });
+});
+
+// Mercado Libre Scraper
+async function scrapeMercadoLibre(searchTerm) {
+    let browser;
+    try {
+        browser = await puppeteer.launch({
+            headless: "new",
+            args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-blink-features=AutomationControlled']
+        });
+        const page = await browser.newPage();
+        await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36');
+        await page.setViewport({ width: 1280, height: 900 });
+
+        const encodedSearch = encodeURIComponent(searchTerm);
+        await page.goto(`https://listado.mercadolibre.cl/${encodedSearch}`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+
+        // Wait for results or a reasonable time for hydration
+        try {
+            await page.waitForSelector('.ui-search-result__wrapper, .ui-search-layout__item, .ui-search-result, .polycard, h2', { timeout: 8000 });
+        } catch (e) { }
+
+        const results = await page.evaluate(() => {
+            const items = [];
+            // Try different possible result containers
+            const cards = document.querySelectorAll('.ui-search-result__wrapper, .ui-search-layout__item, .ui-search-result, .polycard, [id="POLYCARD"]');
+
+            cards.forEach((el, index) => {
+                if (items.length >= 5) return;
+
+                const title = el.querySelector('h2, h3, .ui-search-item__title, .polycard__title, .ui-search-item__group__element')?.innerText;
+                const priceText = el.querySelector('.andes-money-amount__fraction, .price-tag-fraction, .ui-search-price__second-line .andes-money-amount__fraction')?.innerText;
+                const link = el.querySelector('a')?.href;
+
+                if (title && priceText) {
+                    items.push({
+                        title: title.trim(),
+                        price: parseInt(priceText.replace(/\D/g, '')),
+                        link
+                    });
+                }
+            });
+
+            // Fallback for different layouts
+            if (items.length === 0) {
+                document.querySelectorAll('h2').forEach((h2, idx) => {
+                    if (items.length >= 5) return;
+                    const container = h2.closest('div');
+                    const price = container?.querySelector('.andes-money-amount__fraction')?.innerText;
+                    if (price) {
+                        items.push({
+                            title: h2.innerText.trim(),
+                            price: parseInt(price.replace(/\D/g, '')),
+                            link: h2.closest('a')?.href
+                        });
+                    }
+                });
+            }
+
+            return items;
+        });
+
+        if (results.length === 0) {
+            const html = await page.content();
+            const fs = require('fs');
+            fs.writeFileSync('debug_ml_search.html', html);
+        }
+
+        await browser.close();
+        return results;
+    } catch (e) {
+        if (browser) await browser.close();
+        console.error("ML Scraper error:", e.message);
+        return [];
+    }
+}
+
+// AI Analysis with Gemini
+async function analyzeCompetition(userProduct, mlResults) {
+    const apiKey = serverSettings.geminiApiKey || process.env.GEMINI_API_KEY;
+    if (!apiKey) return { status: 'error', message: 'API Key no configurada' };
+
+    const genAI = new GoogleGenerativeAI(apiKey);
+    // Standard model name for Gemini 1.5 Flash
+    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+
+    console.log(`[AI] Attempting analysis for: ${userProduct.model} using gemini-1.5-flash`);
+
+    const prompt = `
+    Eres un analista experto en Mercado Libre Chile.
+    Mi producto: ${userProduct.model} (${userProduct.specs}) - Precio: ${userProduct.price} ${userProduct.currency}.
+    Resultados de competencia en Mercado Libre:
+    ${mlResults.map((r, i) => `${i + 1}. ${r.title} - $${r.price}`).join('\n')}
+
+    Analiza si mi producto es competitivo (precio y specs) vs lo que hay en ML.
+    Responde en formato JSON estrictamente:
+    {
+      "status": "competitivo" | "no_competitivo" | "incierto",
+      "reasoning": "Breve explicación de por qué",
+      "recommendation": "Qué debería hacer"
+    }
+    `;
+
+    try {
+        const result = await model.generateContent(prompt);
+        const response = await result.response;
+        const text = response.text();
+        return JSON.parse(text.replace(/```json/g, '').replace(/```/g, '').trim());
+    } catch (e) {
+        console.error("Gemini Error:", e);
+        return { status: 'error', message: `Error AI: ${e.message}` };
+    }
+}
+
+// New Endpoints for Catalog and Analysis
+const catalogData = require('./catalog.json');
+
+app.get('/api/catalog', (req, res) => {
+    res.json(catalogData);
+});
+
+app.post('/api/analyze-product', async (req, res) => {
+    const { product } = req.body;
+    console.log(`Analyzing product: ${product.model}`);
+
+    const mlResults = await scrapeMercadoLibre(product.model);
+    const analysis = await analyzeCompetition(product, mlResults);
+
+    res.json({
+        product,
+        mlResults,
+        analysis
+    });
 });
 
 // Detail endpoint

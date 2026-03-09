@@ -1,0 +1,207 @@
+{
+    "Notebooks": [
+        {
+            "model": "HP Chromebook 11A G8",
+            "specs": "AMD A4-9120C / 4GB RAM / 32GB",
+            "price": 369,
+            "currency": "USD"
+        },
+        {
+            "model": "Dell Inspiron 15",
+            "specs": "Intel Core i3-1115G4 / 4GB RAM / 1TB",
+            "price": 509,
+            "currency": "USD"
+        },
+        {
+            "model": "HP Chromebook 11 G8",
+            "specs": "Intel Celeron N4020 / 4GB RAM / 32GB",
+            "price": 520,
+            "currency": "USD"
+        },
+        {
+            "model": "Dell Vostro 14 3400",
+            "specs": "Intel Core i3-1115G4 / 4GB RAM / 1TB / UHD Graphics",
+            "price": 522,
+            "currency": "USD"
+        },
+        {
+            "model": "Lenovo V14",
+            "specs": "Intel Core I5-1035G1 / 4GB RAM / 256GB SSD",
+            "price": 796,
+            "currency": "USD"
+        },
+        {
+            "model": "Dell Vostro 3400",
+            "specs": "Intel Core I5-1135G7 / 8GB RAM / 1TB",
+            "price": 844,
+            "currency": "USD"
+        },
+        {
+            "model": "Dell Vostro 5410",
+            "specs": "Intel Core i5-11300H / 8GB RAM / 256GB",
+            "price": 997,
+            "currency": "USD"
+        },
+        {
+            "model": "HP 348 G7",
+            "specs": "Intel Core i5-10210U / 8GB RAM / 256GB SSD",
+            "price": 1226,
+            "currency": "USD"
+        },
+        {
+            "model": "HP EliteBook 840 G8",
+            "specs": "Intel Core i7-1165G7 / 8GB RAM / 512GB",
+            "price": 1694,
+            "currency": "USD"
+        }
+    ],
+    "Monitors": [
+        {
+            "model": "LG 22MN430H",
+            "specs": "21.5 pulgadas, 1920 x 1080",
+            "price": 146,
+            "currency": "USD"
+        },
+        {
+            "model": "ViewSonic VA2261H-2",
+            "specs": "21.5 pulgadas, 1920 x 1080",
+            "price": 181,
+            "currency": "USD"
+        },
+        {
+            "model": "ViewSonic VA708A",
+            "specs": "17 pulgadas, 1280 x 1024",
+            "price": 187,
+            "currency": "USD"
+        },
+        {
+            "model": "ViewSonic XG2405",
+            "specs": "23.8 pulgadas, 1920 x 1080",
+            "price": 275,
+            "currency": "USD"
+        },
+        {
+            "model": "ViewSonic VG2440V",
+            "specs": "24 pulgadas, 1920 x 1080",
+            "price": 279,
+            "currency": "USD"
+        },
+        {
+            "model": "ViewSonic VX2468",
+            "specs": "24 pulgadas, 1920 x 1080",
+            "price": 300,
+            "currency": "USD"
+        },
+        {
+            "model": "LG 27GL650F",
+            "specs": "27 pulgadas, 1920 x 1080",
+            "price": 327,
+            "currency": "USD"
+        }
+    ],
+    "Baterias": [
+        {
+            "model": "Beste 3955530GB",
+            "specs": "12v 55Ah (-,+)",
+            "price": 38990,
+            "currency": "CLP"
+        },
+        {
+            "model": "Hankook MF105DR31L",
+            "specs": "12v 90Ah 750CCA (-,+)",
+            "price": 125990,
+            "currency": "CLP"
+        },
+        {
+            "model": "Hankook MF105DR31R",
+            "specs": "12v 90Ah 750CCA (+,-)",
+            "price": 125990,
+            "currency": "CLP"
+        },
+        {
+            "model": "Rocket 39N150RK",
+            "specs": "12v 150Ah (-,+)",
+            "price": 139990,
+            "currency": "CLP"
+        },
+        {
+            "model": "Rocket 39N200RK",
+            "specs": "12v 200Ah (-,+)",
+            "price": 189990,
+            "currency": "CLP"
+        },
+        {
+            "model": "Kaise KB1290F2",
+            "specs": "12v 9Ah F2",
+            "price": 17,
+            "currency": "USD"
+        },
+        {
+            "model": "Kaise KB12260",
+            "specs": "12v 26Ah",
+            "price": 47,
+            "currency": "USD"
+        },
+        {
+            "model": "Kaise KBL12330",
+            "specs": "12V 33Ah",
+            "price": 65,
+            "currency": "USD"
+        }
+    ],
+    "Lubricantes": [
+        {
+            "model": "Mobil Urea Bluemax 10L",
+            "specs": "Bidón 10 Lts",
+            "price": 12000,
+            "currency": "CLP"
+        },
+        {
+            "model": "Mobilux EP 2 16Kg",
+            "specs": "Balde 16 Kg",
+            "price": 79990,
+            "currency": "CLP"
+        },
+        {
+            "model": "Mobil Nuto H 68 19L",
+            "specs": "Balde 19 Lts",
+            "price": 60990,
+            "currency": "CLP"
+        },
+        {
+            "model": "Mobil Delvac 1300 Super 15W-40 19L",
+            "specs": "Balde 19 Lts",
+            "price": 82990,
+            "currency": "CLP"
+        }
+    ],
+    "Vestuario": [
+        {
+            "model": "Top Primera Capa Antuan",
+            "specs": "Camiseta blanca manga larga talla M",
+            "price": 8694,
+            "currency": "CLP",
+            "id": "1376348"
+        },
+        {
+            "model": "Pantalón Primera Capa Antuan",
+            "specs": "Blanco talla L",
+            "price": 8889,
+            "currency": "CLP",
+            "id": "1376358"
+        },
+        {
+            "model": "Parka Softshell",
+            "specs": "Diferentes tallas",
+            "price": 18695,
+            "currency": "CLP",
+            "id": "1514987"
+        },
+        {
+            "model": "Botín Técnico Nazca Roble Work",
+            "specs": "Números 36-47",
+            "price": 23990,
+            "currency": "CLP"
+        }
+    ]
+}

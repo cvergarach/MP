@@ -1,8 +1,8 @@
-// State Management
 let settings = {
     keywords: ['leche', 'clavos', 'seguridad'],
     emails: ['cvergarach@gmail.com', 'xretamalesr@gmail.com'],
-    autoSend: false
+    autoSend: false,
+    geminiApiKey: ''
 };
 
 let searchHistory = [];
@@ -82,6 +82,7 @@ function renderSettings() {
     `).join('');
 
     document.getElementById('autoSend').checked = settings.autoSend;
+    document.getElementById('geminiApiKey').value = settings.geminiApiKey || '';
 }
 
 window.removeTag = (type, index) => {
@@ -107,22 +108,34 @@ addEmail.onclick = () => {
     }
 };
 
-saveSettings.onclick = async () => {
-    settings.autoSend = document.getElementById('autoSend').checked;
+const saveSettingsBtn = document.getElementById('saveSettings');
+const geminiKeyInput = document.getElementById('geminiApiKey');
+const autoSendCheckbox = document.getElementById('autoSend');
+
+saveSettingsBtn.onclick = async () => {
+    settings.autoSend = autoSendCheckbox.checked;
+    settings.geminiApiKey = geminiKeyInput.value.trim();
     saveToStorage();
-    await syncSettingsWithBackend();
-    settingsModal.style.display = 'none';
+    const success = await syncSettingsWithBackend();
+    if (success) {
+        alert("Configuración guardada correctamente.");
+        settingsModal.style.display = 'none';
+    } else {
+        alert("Error al guardar en el servidor. Revisa si el servidor está corriendo.");
+    }
 };
 
 async function syncSettingsWithBackend() {
     try {
-        await fetch('http://localhost:3000/api/settings', {
+        const response = await fetch('/api/settings', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(settings)
         });
+        return response.ok;
     } catch (e) {
-        console.error("Failed to sync settings with backend");
+        console.error("Failed to sync settings with backend", e);
+        return false;
     }
 }
 
@@ -388,3 +401,128 @@ function renderHistory() {
 // Init
 loadSettings();
 renderHistory();
+
+// --- Radical Changes (Catalog & ML) ---
+
+window.switchView = (view) => {
+    const chatView = document.getElementById('chat-view');
+    const catalogView = document.getElementById('catalog-view');
+    const searchArea = document.querySelector('.input-area');
+
+    if (view === 'chat') {
+        chatView.style.display = 'block';
+        catalogView.style.display = 'none';
+        searchArea.style.display = 'block';
+        document.getElementById('btnChatView').style.backgroundColor = 'rgba(0,0,0,0.05)';
+        document.getElementById('btnCatalogView').style.backgroundColor = 'transparent';
+    } else if (view === 'catalog') {
+        chatView.style.display = 'none';
+        catalogView.style.display = 'block';
+        searchArea.style.display = 'none';
+        document.getElementById('btnChatView').style.backgroundColor = 'transparent';
+        document.getElementById('btnCatalogView').style.backgroundColor = 'rgba(0,0,0,0.05)';
+        loadCatalog();
+    }
+};
+
+async function loadCatalog() {
+    const container = document.getElementById('catalogContainer');
+    container.innerHTML = '<div class="loading-spinner"></div>';
+
+    try {
+        const response = await fetch('/api/catalog');
+        const catalog = await response.json();
+
+        let html = '';
+        for (const category in catalog) {
+            html += `<h3 class="category-title" style="margin: 30px 0 15px; border-bottom: 2px solid var(--accent); padding-bottom: 10px; font-weight: 800; color: var(--text-primary); text-transform: uppercase; font-size: 0.9rem;">${category}</h3>`;
+            html += `<div class="catalog-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px;">`;
+            catalog[category].forEach(prod => {
+                html += `
+                    <div class="result-card" id="prod-${prod.model.replace(/\s+/g, '-')}">
+                        <div style="font-weight: 700; font-size: 1.1rem; margin-bottom: 8px;">${prod.model}</div>
+                        <div style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 12px; line-height: 1.4;">${prod.specs}</div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); pt: 10px;">
+                            <span style="font-weight: 800; font-size: 1.2rem; color: var(--accent);">${prod.currency} ${prod.price.toLocaleString()}</span>
+                            <div class="ai-status" style="font-size: 0.75rem; font-weight: 800; text-transform: uppercase;">Pendiente</div>
+                        </div>
+                        <div class="analysis-result" style="margin-top: 15px; font-size: 0.85rem; display: none; background: #fcfcfc; padding: 10px; border-radius: 8px; border: 1px dashed var(--border);"></div>
+                    </div>
+                `;
+            });
+            html += `</div>`;
+        }
+        container.innerHTML = html;
+    } catch (e) {
+        container.innerHTML = '<p>Error al cargar el catálogo.</p>';
+    }
+}
+
+document.getElementById('startAnalysis').onclick = async () => {
+    const startBtn = document.getElementById('startAnalysis');
+    startBtn.disabled = true;
+    startBtn.innerText = "Analizando catálogo...";
+
+    const cards = document.querySelectorAll('.result-card[id^="prod-"]');
+    for (const card of cards) {
+        const model = card.querySelector('div').innerText;
+        const statusEl = card.querySelector('.ai-status');
+        const resultEl = card.querySelector('.analysis-result');
+
+        statusEl.innerHTML = '<span class="loading-spinner" style="width:12px; height:12px; border-width:2px; display: inline-block; vertical-align: middle;"></span> Analizando...';
+
+        try {
+            const catResponse = await fetch('/api/catalog');
+            const catalog = await catResponse.json();
+            let productData;
+            for (const cat in catalog) {
+                const found = catalog[cat].find(p => p.model === model);
+                if (found) { productData = found; break; }
+            }
+
+            if (!productData) continue;
+
+            const analysisRes = await fetch('/api/analyze-product', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ product: productData })
+            });
+            const data = await analysisRes.json();
+
+            if (data.analysis.status === 'error') {
+                statusEl.innerText = "Error API Key";
+                statusEl.style.color = "#cf222e";
+                continue;
+            }
+
+            const status = data.analysis.status;
+            const colors = {
+                'competitivo': '#0e7a5d',
+                'no_competitivo': '#cf222e',
+                'incierto': '#9a6700'
+            };
+            const labels = {
+                'competitivo': 'COMPETITIVO',
+                'no_competitivo': 'NO COMPETITIVO',
+                'incierto': 'DUDOSO'
+            };
+
+            statusEl.innerText = labels[status] || status.toUpperCase();
+            statusEl.style.color = colors[status] || 'inherit';
+
+            resultEl.style.display = 'block';
+            resultEl.innerHTML = `
+                <div style="color: #444;">
+                    <div style="margin-bottom: 5px;"><strong>Razonamiento IA:</strong> ${data.analysis.reasoning}</div>
+                    <div style="color: #666; font-style: italic;"><strong>💡 Recomendación:</strong> ${data.analysis.recommendation}</div>
+                </div>
+            `;
+        } catch (e) {
+            statusEl.innerText = "Error";
+            statusEl.style.color = "#cf222e";
+        }
+    }
+
+    startBtn.disabled = false;
+    startBtn.innerText = "Reiniciar Análisis del Catálogo";
+};
